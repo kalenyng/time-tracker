@@ -1,0 +1,19 @@
+---
+import TimerIsland from './TimerIsland.tsx';
+import { saveSession } from '../lib/sessions';
+---
+<section class="mb-xl">
+  <h2 class="text-2xl font-semibold mb-sm">Timer</h2>
+  <TimerIsland client:load onStop={async (payload) => {
+    await saveSession({
+      task_name: payload.taskName,
+      project: payload.project,
+      tags: payload.tags,
+      notes: payload.notes,
+      start_time: payload.startTime.toISOString(),
+      end_time: payload.endTime.toISOString(),
+      duration: payload.durationMinutes
+    });
+    }} />
+</section>
+

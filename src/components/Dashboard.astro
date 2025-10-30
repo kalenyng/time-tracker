@@ -1,0 +1,37 @@
+---
+import { listSessions } from '../lib/sessions';
+const today = new Date();
+today.setHours(0,0,0,0);
+const sessions = await listSessions({ from: today.toISOString() });
+const totalMinutes = sessions.reduce((sum, s) => sum + (s.duration || 0), 0);
+const byProject: Record<string, number> = {};
+for (const s of sessions) {
+  const key = s.project || 'Uncategorized';
+  byProject[key] = (byProject[key] || 0) + (s.duration || 0);
+}
+const projects = Object.keys(byProject);
+---
+<section class="grid gap-6">
+  <div class="card p-6">
+    <h2 class="text-2xl font-semibold mb-2">Today</h2>
+    <div class="text-4xl font-bold">{Math.floor(totalMinutes/60)}h {totalMinutes%60}m</div>
+    <div class="text-sm text-[var(--color-muted)]">{new Date().toDateString()}</div>
+  </div>
+
+  <div class="card p-6">
+    <h3 class="text-xl font-semibold mb-4">Time by Project</h3>
+    {projects.length === 0 ? (
+      <div class="text-[var(--color-muted)]">No data yet.</div>
+    ) : (
+      <ul class="grid gap-2">
+        {projects.map((p) => (
+          <li class="flex items-center justify-between">
+            <span>{p}</span>
+            <span class="text-[var(--color-muted)]">{byProject[p]}m</span>
+          </li>
+        ))}
+      </ul>
+    )}
+  </div>
+</section>
+

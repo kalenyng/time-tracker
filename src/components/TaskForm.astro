@@ -1,0 +1,40 @@
+---
+import { saveSession } from '../lib/sessions';
+let submitting = false;
+const handleSubmit = async (e: Event) => {
+  e.preventDefault();
+  const form = e.target as HTMLFormElement;
+  const data = new FormData(form);
+  submitting = true;
+  await saveSession({
+    task_name: (data.get('task_name') as string) || '',
+    project: (data.get('project') as string) || undefined,
+    tags: ((data.get('tags') as string) || '').split(',').map(t => t.trim()).filter(Boolean),
+    notes: (data.get('notes') as string) || undefined,
+    start_time: new Date().toISOString(),
+    end_time: new Date().toISOString(),
+    duration: Number(data.get('duration') || 0)
+  });
+  submitting = false;
+  form.reset();
+};
+---
+<section class="mb-xl">
+  <h2 class="text-2xl font-semibold mb-sm">Quick Add Session</h2>
+  <form class="card p-6 grid gap-4" on:submit={handleSubmit}>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <input class="form-input" name="task_name" placeholder="Task name" required />
+      <input class="form-input" name="project" placeholder="Project" />
+    </div>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <input class="form-input" name="tags" placeholder="Tags (comma separated)" />
+      <input class="form-input" name="duration" type="number" min="1" placeholder="Duration (minutes)" />
+    </div>
+    <textarea class="form-textarea" name="notes" placeholder="Notes"></textarea>
+    <div>
+      <button class="btn btn-primary" type="submit" disabled={submitting}>Save</button>
+    </div>
+  </form>
+  
+</section>
+

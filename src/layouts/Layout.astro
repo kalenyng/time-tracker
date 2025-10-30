@@ -1,0 +1,22 @@
+---
+const { title = 'Time Tracker' } = Astro.props;
+---
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <link rel="icon" href="/favicon.svg" />
+    <link rel="preconnect" href="https://rsms.me/" />
+    <link rel="stylesheet" href="/fonts.css" />
+  </head>
+  <body class="bg-[var(--color-bg)] text-[var(--color-text)]">
+    <main class="container py-8">
+      <slot />
+    </main>
+  </body>
+  <style>
+    @import '../styles/global.css';
+  </style>
+</html>
+

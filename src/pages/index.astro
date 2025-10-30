@@ -1,16 +1,18 @@
 ---
-
+import Layout from '../layouts/Layout.astro';
+import TimerControls from '../components/TimerControls.astro';
+import TaskForm from '../components/TaskForm.astro';
+import TaskList from '../components/TaskList.astro';
 ---
 
-<html lang="en">
-	<head>
-		<meta charset="utf-8" />
-		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<meta name="viewport" content="width=device-width" />
-		<meta name="generator" content={Astro.generator} />
-		<title>Astro</title>
-	</head>
-	<body>
-		<h1>Astro</h1>
-	</body>
-</html>
+<Layout title="Time Tracker">
+  <div class="grid gap-8">
+    <header>
+      <h1 class="text-4xl font-bold">Time Tracker</h1>
+      <p class="text-[var(--color-muted)]">Track focused work with a clean, fast UI.</p>
+    </header>
+    <TimerControls />
+    <TaskForm />
+    <TaskList />
+  </div>
+</Layout>

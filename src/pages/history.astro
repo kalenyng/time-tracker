@@ -1,0 +1,37 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { listSessions } from '../lib/sessions';
+const sessions = await listSessions({ limit: 50 });
+---
+<Layout title="History • Time Tracker">
+  <section class="grid gap-4">
+    <h1 class="text-3xl font-semibold">History</h1>
+    <div class="card p-0 overflow-hidden">
+      <table class="w-full text-left">
+        <thead>
+          <tr class="bg-[var(--color-bg-secondary)] text-[var(--color-muted)]">
+            <th class="p-3">Task</th>
+            <th class="p-3">Project</th>
+            <th class="p-3">Tags</th>
+            <th class="p-3">Duration</th>
+            <th class="p-3">Start</th>
+            <th class="p-3">End</th>
+          </tr>
+        </thead>
+        <tbody>
+          {sessions.map((s) => (
+            <tr class="border-t border-[var(--color-border)]">
+              <td class="p-3">{s.task_name}</td>
+              <td class="p-3">{s.project || '-'}</td>
+              <td class="p-3">{(s.tags || []).join(', ')}</td>
+              <td class="p-3">{s.duration}m</td>
+              <td class="p-3">{new Date(s.start_time).toLocaleString()}</td>
+              <td class="p-3">{new Date(s.end_time).toLocaleString()}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</Layout>
+

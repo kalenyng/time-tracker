@@ -1,0 +1,41 @@
+---
+import { listSessions, deleteSession } from '../lib/sessions';
+const sessions = await listSessions({ limit: 10 });
+const handleDelete = async (id: string) => {
+  await deleteSession(id);
+  // Naive reload; in MVP we can enhance with island state
+  window.location.reload();
+};
+---
+<section>
+  <h2 class="text-2xl font-semibold mb-sm">Recent Sessions</h2>
+  <div class="card p-0 overflow-hidden">
+    <table class="w-full text-left">
+      <thead>
+        <tr class="bg-[var(--color-bg-secondary)] text-[var(--color-muted)]">
+          <th class="p-3">Task</th>
+          <th class="p-3">Project</th>
+          <th class="p-3">Duration</th>
+          <th class="p-3">Start</th>
+          <th class="p-3">End</th>
+          <th class="p-3"></th>
+        </tr>
+      </thead>
+      <tbody>
+        {sessions.map((s) => (
+          <tr class="border-t border-[var(--color-border)] hover:bg-[var(--color-surface-hover)]">
+            <td class="p-3">{s.task_name}</td>
+            <td class="p-3">{s.project || '-'}</td>
+            <td class="p-3">{s.duration}m</td>
+            <td class="p-3">{new Date(s.start_time).toLocaleString()}</td>
+            <td class="p-3">{new Date(s.end_time).toLocaleString()}</td>
+            <td class="p-3 text-right">
+              <button class="btn btn-ghost btn-sm" onClick={() => handleDelete(s.id)}>Delete</button>
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+</section>
+
