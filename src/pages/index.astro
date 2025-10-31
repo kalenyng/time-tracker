@@ -1,18 +1,21 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import AuthGuard from '../components/AuthGuard';
 import TimerControls from '../components/TimerControls.astro';
-import TaskForm from '../components/TaskForm.astro';
-import TaskList from '../components/TaskList.astro';
+import TaskForm from '../components/TaskForm.tsx';
+import TaskList from '../components/TaskList.tsx';
+import DashboardHeader from '../components/DashboardHeader.tsx';
+import '../styles/dashboard.css';
 ---
 
-<Layout title="Time Tracker">
-  <div class="grid gap-8">
-    <header>
-      <h1 class="text-4xl font-bold">Time Tracker</h1>
-      <p class="text-[var(--color-muted)]">Track focused work with a clean, fast UI.</p>
-    </header>
-    <TimerControls />
-    <TaskForm />
-    <TaskList />
-  </div>
+<Layout title="Timer">
+  <AuthGuard client:only="react">
+    <div class="dashboard">
+      <DashboardHeader client:load />
+
+      <TimerControls />
+      <TaskForm client:load />
+      <TaskList client:load />
+    </div>
+  </AuthGuard>
 </Layout>

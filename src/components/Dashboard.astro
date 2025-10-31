@@ -1,37 +1,128 @@
 ---
 import { listSessions } from '../lib/sessions';
-const today = new Date();
-today.setHours(0,0,0,0);
-const sessions = await listSessions({ from: today.toISOString() });
-const totalMinutes = sessions.reduce((sum, s) => sum + (s.duration || 0), 0);
-const byProject: Record<string, number> = {};
-for (const s of sessions) {
-  const key = s.project || 'Uncategorized';
-  byProject[key] = (byProject[key] || 0) + (s.duration || 0);
+import '../styles/dashboard.css';
+
+// Fetch all sessions
+let sessions: any[] = [];
+let totalMinutes = 0;
+let totalSessions = 0;
+let mostActiveProject = 'None';
+let mostActiveProjectMinutes = 0;
+
+try {
+  sessions = await listSessions();
+  totalSessions = sessions.length;
+  totalMinutes = sessions.reduce((sum, s) => sum + (s.duration || 0), 0);
+  
+  // Calculate time by project
+  const byProject: Record<string, number> = {};
+  for (const s of sessions) {
+    const key = s.project || 'Uncategorized';
+    byProject[key] = (byProject[key] || 0) + (s.duration || 0);
+  }
+  
+  // Find most active project
+  const projects = Object.entries(byProject);
+  if (projects.length > 0) {
+    const [project, minutes] = projects.reduce((max, [proj, mins]) => 
+      mins > max[1] ? [proj, mins] : max
+    , ['', 0]);
+    mostActiveProject = project;
+    mostActiveProjectMinutes = minutes;
+  }
+} catch (error) {
+  // Auth errors or other issues - show empty state
+  console.error('Error fetching sessions:', error);
 }
-const projects = Object.keys(byProject);
+
+// Format time helper
+function formatTime(minutes: number): string {
+  const hours = Math.floor(minutes / 60);
+  const mins = minutes % 60;
+  if (hours === 0) return `${mins}m`;
+  if (mins === 0) return `${hours}h`;
+  return `${hours}h ${mins}m`;
+}
 ---
-<section class="grid gap-6">
-  <div class="card p-6">
-    <h2 class="text-2xl font-semibold mb-2">Today</h2>
-    <div class="text-4xl font-bold">{Math.floor(totalMinutes/60)}h {totalMinutes%60}m</div>
-    <div class="text-sm text-[var(--color-muted)]">{new Date().toDateString()}</div>
-  </div>
 
-  <div class="card p-6">
-    <h3 class="text-xl font-semibold mb-4">Time by Project</h3>
-    {projects.length === 0 ? (
-      <div class="text-[var(--color-muted)]">No data yet.</div>
-    ) : (
-      <ul class="grid gap-2">
-        {projects.map((p) => (
-          <li class="flex items-center justify-between">
-            <span>{p}</span>
-            <span class="text-[var(--color-muted)]">{byProject[p]}m</span>
-          </li>
-        ))}
-      </ul>
-    )}
-  </div>
-</section>
+<div class="dashboard">
+  <!-- Stats Grid -->
+  <div class="stats-grid">
+    <!-- Total Sessions Card -->
+    <div class="stat-card">
+      <div class="stat-card-header">
+        <h3 class="stat-card-title">Total Sessions</h3>
+      </div>
+      <div class="progress-display">
+        <div class="progress-number" style="font-size: 4rem;">{totalSessions}</div>
+      </div>
+      <div class="progress-labels">
+        <span class="progress-label">All time sessions tracked</span>
+      </div>
+    </div>
 
+    <!-- Total Time Tracked Card -->
+    <div class="stat-card stat-card-primary">
+      <div class="stat-card-header">
+        <h3 class="stat-card-title">Total Time Tracked</h3>
+        <div class="stat-badge">
+          {formatTime(totalMinutes)}
+        </div>
+      </div>
+      <div class="progress-display">
+        <div class="progress-number" style="font-size: 4rem; background: var(--gradient-primary); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;">
+          {formatTime(totalMinutes)}
+        </div>
+      </div>
+      <div class="progress-labels">
+        <span class="progress-label">Cumulative time across all sessions</span>
+      </div>
+    </div>
+
+    <!-- Most Active Project Card -->
+    <div class="stat-card">
+      <div class="stat-card-header">
+        <h3 class="stat-card-title">Most Active Project</h3>
+      </div>
+      <div class="progress-display">
+        <div class="progress-number" style="font-size: 2.5rem; text-align: center; line-height: 1.2; background: var(--gradient-success); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;">
+          {mostActiveProject}
+        </div>
+      </div>
+      <div class="progress-labels" style="justify-content: center;">
+        <span class="progress-label">{formatTime(mostActiveProjectMinutes)} tracked</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  .dashboard {
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--space-lg);
+    margin-bottom: var(--space-2xl);
+  }
+
+  @media (max-width: 1024px) {
+    .stats-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .stat-card {
+      padding: var(--space-lg);
+    }
+
+    .progress-number {
+      font-size: 2.5rem !important;
+    }
+  }
+</style>

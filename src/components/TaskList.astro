@@ -1,41 +1,253 @@
 ---
-import { listSessions, deleteSession } from '../lib/sessions';
-const sessions = await listSessions({ limit: 10 });
-const handleDelete = async (id: string) => {
-  await deleteSession(id);
-  // Naive reload; in MVP we can enhance with island state
-  window.location.reload();
-};
+import { listSessions } from '../lib/sessions';
+import '../styles/dashboard.css';
+
+// Fetch all sessions (already sorted by start_time descending)
+let sessions: any[] = [];
+
+try {
+  sessions = await listSessions();
+} catch (error) {
+  // Auth errors or other issues - show empty state
+  console.error('Error fetching sessions:', error);
+}
+
+// Format duration helper
+function formatDuration(minutes: number): string {
+  const hours = Math.floor(minutes / 60);
+  const mins = minutes % 60;
+  if (hours === 0) return `${mins}m`;
+  if (mins === 0) return `${hours}h`;
+  return `${hours}h ${mins}m`;
+}
+
+// Format time helper (for start/end times)
+function formatTime(dateString: string): string {
+  const date = new Date(dateString);
+  return date.toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric'
+  }) + ' ' + date.toLocaleTimeString('en-US', {
+    hour: 'numeric',
+    minute: '2-digit',
+    hour12: true
+  });
+}
 ---
-<section>
-  <h2 class="text-2xl font-semibold mb-sm">Recent Sessions</h2>
-  <div class="card p-0 overflow-hidden">
-    <table class="w-full text-left">
-      <thead>
-        <tr class="bg-[var(--color-bg-secondary)] text-[var(--color-muted)]">
-          <th class="p-3">Task</th>
-          <th class="p-3">Project</th>
-          <th class="p-3">Duration</th>
-          <th class="p-3">Start</th>
-          <th class="p-3">End</th>
-          <th class="p-3"></th>
-        </tr>
-      </thead>
-      <tbody>
-        {sessions.map((s) => (
-          <tr class="border-t border-[var(--color-border)] hover:bg-[var(--color-surface-hover)]">
-            <td class="p-3">{s.task_name}</td>
-            <td class="p-3">{s.project || '-'}</td>
-            <td class="p-3">{s.duration}m</td>
-            <td class="p-3">{new Date(s.start_time).toLocaleString()}</td>
-            <td class="p-3">{new Date(s.end_time).toLocaleString()}</td>
-            <td class="p-3 text-right">
-              <button class="btn btn-ghost btn-sm" onClick={() => handleDelete(s.id)}>Delete</button>
-            </td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  </div>
+
+<section class="sessions-list">
+  <h2 class="section-title">Recent Sessions</h2>
+  
+  {sessions.length === 0 ? (
+    <div class="sessions-empty">
+      <div class="sessions-empty-icon">⏱️</div>
+      <h3 class="sessions-empty-title">No sessions yet</h3>
+      <p class="sessions-empty-text">Start tracking your time to see your sessions here</p>
+    </div>
+  ) : (
+    <div class="sessions-grid">
+      {sessions.map((session) => (
+        <div class="session-card">
+          <div class="session-header">
+            <h3 class="session-project">{session.project || 'Uncategorized'}</h3>
+            <div class="session-duration">{formatDuration(session.duration)}</div>
+          </div>
+          
+          {session.tags && session.tags.length > 0 && (
+            <div class="session-tasks">
+              <ul class="session-tasks-list">
+                {session.tags.map((task: string) => (
+                  <li class="session-task-item">{task}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+          
+          <div class="session-meta">
+            <span class="session-time">{formatTime(session.start_time)}</span>
+            {session.end_time && (
+              <span class="session-time">→ {formatTime(session.end_time)}</span>
+            )}
+          </div>
+          
+          {session.notes && (
+            <div class="session-notes">
+              <p class="session-notes-text">{session.notes}</p>
+            </div>
+          )}
+        </div>
+      ))}
+    </div>
+  )}
 </section>
 
+<style>
+  .sessions-list {
+    width: 100%;
+    margin-bottom: var(--space-2xl);
+  }
+
+  .section-title {
+    font-size: var(--text-2xl);
+    font-weight: 600;
+    color: var(--color-text);
+    margin: 0 0 var(--space-xl) 0;
+  }
+
+  .sessions-empty {
+    text-align: center;
+    padding: var(--space-3xl) var(--space-xl);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .sessions-empty-icon {
+    font-size: 3rem;
+    margin-bottom: var(--space-md);
+    opacity: 0.6;
+  }
+
+  .sessions-empty-title {
+    font-size: var(--text-xl);
+    font-weight: 600;
+    color: var(--color-text);
+    margin: 0 0 var(--space-sm) 0;
+  }
+
+  .sessions-empty-text {
+    font-size: var(--text-sm);
+    color: var(--color-muted);
+    margin: 0;
+  }
+
+  .sessions-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: var(--space-lg);
+  }
+
+  .session-card {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    padding: var(--space-lg);
+    box-shadow: var(--shadow-sm);
+    transition: all var(--transition-base);
+  }
+
+  .session-card:hover {
+    border-color: var(--color-border-hover);
+    box-shadow: var(--shadow-md);
+  }
+
+  .session-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: var(--space-md);
+    gap: var(--space-sm);
+  }
+
+  .session-project {
+    font-size: var(--text-lg);
+    font-weight: 600;
+    color: var(--color-text);
+    margin: 0;
+    flex: 1;
+  }
+
+  .session-duration {
+    font-size: var(--text-base);
+    font-weight: 600;
+    color: var(--color-accent);
+    white-space: nowrap;
+    padding: 0.25rem 0.75rem;
+    background: var(--color-accent-light);
+    border: 1px solid var(--color-accent);
+    border-radius: var(--radius-full);
+  }
+
+  .session-tasks {
+    margin-bottom: var(--space-md);
+  }
+
+  .session-tasks-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-xs);
+  }
+
+  .session-task-item {
+    font-size: var(--text-sm);
+    color: var(--color-text-secondary);
+    padding-left: var(--space-md);
+    position: relative;
+  }
+
+  .session-task-item::before {
+    content: '•';
+    position: absolute;
+    left: 0;
+    color: var(--color-accent);
+    font-weight: 600;
+  }
+
+  .session-meta {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-xs);
+    padding-top: var(--space-md);
+    border-top: 1px solid var(--color-border);
+  }
+
+  .session-time {
+    font-size: var(--text-xs);
+    color: var(--color-muted);
+    font-weight: 500;
+  }
+
+  .session-notes {
+    margin-top: var(--space-md);
+    padding-top: var(--space-md);
+    border-top: 1px solid var(--color-border);
+  }
+
+  .session-notes-text {
+    font-size: var(--text-sm);
+    color: var(--color-text-secondary);
+    margin: 0;
+    line-height: 1.6;
+  }
+
+  /* Responsive */
+  @media (max-width: 1024px) {
+    .sessions-grid {
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    }
+  }
+
+  @media (max-width: 640px) {
+    .sessions-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .session-card {
+      padding: var(--space-md);
+    }
+
+    .session-header {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+
+    .session-duration {
+      align-self: flex-end;
+    }
+  }
+</style>

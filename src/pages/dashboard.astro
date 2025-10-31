@@ -1,8 +1,11 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import Dashboard from '../components/Dashboard.astro';
+import AuthGuard from '../components/AuthGuard';
+import DashboardComponent from '../components/Dashboard.tsx';
 ---
-<Layout title="Dashboard • Time Tracker">
-  <Dashboard />
+<Layout title="Dashboard">
+  <AuthGuard client:only="react">
+    <DashboardComponent client:load />
+  </AuthGuard>
 </Layout>
 
